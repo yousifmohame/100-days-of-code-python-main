@@ -35,15 +35,12 @@ money = {
     "value": 0,
 }
 
-def check_resources(w, m, c):
-    if w > resources["water"]:
-        return False
-    elif m > resources["milk"]:
-        return False
-    elif c > resources["coffee"]:
-        return False
-    else:
-        return True
+def check_resources(resources_sufficient):
+    for item in resources_sufficient :
+        if resources[item] <= resources_sufficient[item]:
+            print(f"not enough resources {item}")
+            return False
+    return True
 
 def Process_coins():
     quarters = int(input("How many quarters: "))
@@ -85,12 +82,11 @@ while power_off :
     if ask_user in MENU:
         user_choice = MENU[ask_user]
         user_choice_resource = user_choice["ingredients"]
-        if check_resources(user_choice_resource["water"], user_choice_resource.get("milk", 0), user_choice_resource["coffee"]) == True :
+        if check_resources(user_choice_resource) :
             print("insert coins:")
             price = Process_coins()
             Check_transaction(price, user_choice["cost"], user_choice_resource)
-        else:
-            print("not enough resources")
+
 
     elif ask_user == "off":
         power_off = False
