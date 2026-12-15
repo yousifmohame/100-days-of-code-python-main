@@ -1,53 +1,74 @@
 from turtle import Screen
+import time
 from ball import Ball
 from paddle import Paddle
-from scoreboard import ScoreBoard
-import time
+from scoreboard import Scoreboard
+
+SCREEN_WIDTH = 1200
+SCREEN_HEIGHT = 750
+WALL_Y = 355
+PADDLE_X = 570
+WINNING_SCORE = 5
 
 screen = Screen()
-screen.setup(1200,750)
+screen.setup(width=SCREEN_WIDTH, height=SCREEN_HEIGHT)
 screen.bgcolor("black")
+screen.title("Pong")
 screen.tracer(0)
 
 ball = Ball()
-
-r_player = Paddle((580, 0))
-l_player = Paddle((-590, 0))
-score = ScoreBoard()
+r_paddle = Paddle((PADDLE_X, 0))
+l_paddle = Paddle((-PADDLE_X, 0))
+scoreboard = Scoreboard()
 
 screen.listen()
-screen.onkey(r_player.up, "Up")
-screen.onkey(r_player.down, "Down")
-
-screen.onkey(l_player.up, "w")
-screen.onkey(l_player.down, "s")
+screen.onkey(r_paddle.move_up, "Up")
+screen.onkey(r_paddle.move_down, "Down")
+screen.onkey(l_paddle.move_up, "w")
+screen.onkey(l_paddle.move_down, "s")
 
 game_is_on = True
-
 while game_is_on:
-    time.sleep(0.09)
-    score.display_result()
-
-    ball.forward(10)
-
-    # Wall collision
-    if ball.ycor() > 340 or ball.ycor() < -340:
-        ball.setheading(360 - ball.heading())
-
-    # Right paddle collision
-    if ball.distance(r_player) < 50:
-        score.increase_score("right")
-        ball.move("right")
-
-    # Left paddle collision
-    if ball.distance(l_player) < 50:
-        score.increase_score("left")
-        ball.move("left")
-
-    if ball.xcor() > 600 or ball.xcor() < -600:
-         game_is_on = False
-         score.game_over()
-
+    time.sleep(ball.move_speed)
     screen.update()
+    ball.move()
+
+    # ارتداد الجدران (فحص اتجاه الحركة يمنع الالتصاق بالجدار)
+    if (ball.ycor() > WALL_Y and ball.y_move > 0) or (
+        ball.ycor() < -WALL_Y and ball.y_move < 0
+    ):
+        ball.bounce_y()
+
+    # ارتداد المضرب الأيمن والأيسر (متماثل ومحصن ضد الارتداد المزدوج)
+    hit_right = (
+        ball.x_move > 0
+        and ball.distance(r_paddle) < 55
+        and 545 < ball.xcor() < PADDLE_X
+    )
+    hit_left = (
+        ball.x_move < 0
+        and ball.distance(l_paddle) < 55
+        and -PADDLE_X < ball.xcor() < -545
+    )
+    if hit_right or hit_left:
+        ball.bounce_x()
+
+    # تسجيل الأهداف وإعادة الإرسال
+    if ball.xcor() > SCREEN_WIDTH // 2:
+        scoreboard.increase_score("left")
+        ball.reset_position()
+    elif ball.xcor() < -(SCREEN_WIDTH // 2):
+        scoreboard.increase_score("right")
+        ball.reset_position()
+
+    # التحقق من الفوز
+    if scoreboard.l_score == WINNING_SCORE:
+        game_is_on = False
+        scoreboard.game_over("Left Player")
+        screen.update()
+    elif scoreboard.r_score == WINNING_SCORE:
+        game_is_on = False
+        scoreboard.game_over("Right Player")
+        screen.update()
 
 screen.exitonclick()
